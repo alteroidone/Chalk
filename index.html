@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0E1116">
+<title>Chalk — Pull-Up Training</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1116;
+    --ink-2:#161A20;
+    --ink-3:#1F2530;
+    --line:#E9EBEE;
+    --muted:#79828F;
+    --muted-2:#4D5560;
+    --accent:#F2B33D;
+    --accent-deep:#3A2E15;
+    --ok:#86C98B;
+    --hair:rgba(233,235,238,0.10);
+    --bar-h: env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--ink);
+    color:var(--line);
+    font-family:'Archivo',system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+    overscroll-behavior:none;
+  }
+  #app{height:100dvh;width:100%;max-width:520px;margin:0 auto;position:relative;}
+  .view{position:absolute;inset:0;display:none;flex-direction:column;
+    padding:calc(env(safe-area-inset-top,0px) + 18px) 22px calc(env(safe-area-inset-bottom,0px) + 18px);
+    animation:fade .35s ease;}
+  .view.active{display:flex;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  /* ---------- Figures ---------- */
+  .fig svg{width:100%;height:100%;display:block;overflow:visible;}
+  .fig path,.fig line,.fig circle,.fig polyline{
+    fill:none;stroke:var(--line);stroke-width:5;
+    stroke-linecap:round;stroke-linejoin:round;
+  }
+  .fig .bar{stroke-width:5.5;}
+  .fig .accent,.fig .accent *{stroke:var(--accent);stroke-width:4;}
+  .fig .ground{stroke:var(--muted-2);stroke-width:3.5;}
+  .fig .dashed{stroke-dasharray:5 7;}
+
+  /* ---------- HOME ---------- */
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:auto;}
+  .wordmark{font-weight:900;letter-spacing:.32em;font-size:13px;color:var(--line);text-transform:uppercase;}
+  .wordmark span{color:var(--accent);}
+  .streak{font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);
+    border:1px solid var(--hair);padding:6px 10px;border-radius:999px;display:flex;gap:7px;align-items:center;}
+  .streak b{color:var(--accent);font-weight:700;}
+
+  .day-head{margin:8px 0 2px;}
+  .eyebrow{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px;}
+  .tag-today{color:var(--ink);background:var(--accent);font-weight:700;padding:2px 7px;border-radius:4px;letter-spacing:.12em;}
+  .day-num{font-weight:900;font-size:clamp(46px,16vw,72px);line-height:.92;letter-spacing:-.02em;margin:6px 0 0;}
+  .day-title{font-weight:600;font-size:clamp(22px,7vw,30px);color:var(--line);margin:2px 0 0;}
+  .hangbar{height:5px;background:var(--line);border-radius:3px;margin:16px 0 14px;position:relative;}
+  .hangbar::before,.hangbar::after{content:"";position:absolute;top:5px;width:2px;height:9px;background:var(--hair);}
+  .hangbar::before{left:18%;}.hangbar::after{right:18%;}
+  .meta{font-family:'Space Mono',monospace;font-size:12.5px;color:var(--muted);letter-spacing:.04em;margin-bottom:14px;}
+  .meta b{color:var(--line);font-weight:700;}
+
+  .ex-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;overflow-y:auto;flex:1;}
+  .ex-row{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--hair);}
+  .ex-row .mini{width:34px;height:42px;flex:none;opacity:.82;}
+  .ex-row .mini path,.ex-row .mini line,.ex-row .mini circle,.ex-row .mini polyline{stroke-width:6;}
+  .ex-name{font-weight:600;font-size:15.5px;flex:1;}
+  .ex-dose{font-family:'Space Mono',monospace;font-size:13px;color:var(--accent);font-weight:700;white-space:nowrap;}
+
+  .pills{display:flex;gap:7px;justify-content:space-between;margin:14px 0 12px;}
+  .pill{flex:1;height:34px;border:1px solid var(--hair);border-radius:8px;background:transparent;color:var(--muted);
+    font-family:'Space Mono',monospace;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;}
+  .pill.sel{border-color:var(--accent);color:var(--accent);}
+  .pill.done{color:var(--ok);border-color:rgba(134,201,139,.35);}
+  .pill.sel.done{color:var(--accent);border-color:var(--accent);}
+
+  .btn{width:100%;border:none;border-radius:14px;padding:18px;font-family:'Archivo';font-weight:800;
+    font-size:17px;letter-spacing:.02em;cursor:pointer;transition:transform .08s ease, background .15s;}
+  .btn:active{transform:scale(.985);}
+  .btn-go{background:var(--accent);color:var(--ink);}
+  .btn-ghost{background:var(--ink-2);color:var(--line);border:1px solid var(--hair);}
+  .done-note{text-align:center;font-family:'Space Mono',monospace;font-size:12.5px;color:var(--ok);margin-bottom:10px;letter-spacing:.06em;}
+
+  /* ---------- SESSION ---------- */
+  .s-top{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
+  .progress{flex:1;height:6px;background:var(--ink-3);border-radius:999px;overflow:hidden;}
+  .progress > i{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .35s ease;}
+  .x{flex:none;width:34px;height:34px;border-radius:999px;border:1px solid var(--hair);background:transparent;color:var(--muted);
+    font-size:18px;line-height:1;cursor:pointer;}
+  .s-counter{font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:.1em;text-align:center;margin:2px 0 0;}
+
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:0;}
+  .s-fig{width:min(62vw,230px);height:min(62vw,230px);}
+  .s-fig.move{animation:bob 2.6s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(3px);}50%{transform:translateY(-5px);}}
+  .s-name{font-weight:800;font-size:clamp(22px,6.5vw,28px);text-align:center;text-transform:uppercase;letter-spacing:.01em;}
+  .s-set{font-family:'Space Mono',monospace;font-size:13px;color:var(--accent);letter-spacing:.12em;font-weight:700;}
+
+  .dial{position:relative;width:200px;height:200px;display:flex;align-items:center;justify-content:center;margin:2px 0;}
+  .dial svg{position:absolute;inset:0;transform:rotate(-90deg);}
+  .dial .track{fill:none;stroke:var(--ink-3);stroke-width:9;}
+  .dial .run{fill:none;stroke:var(--accent);stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .12s linear;}
+  .dial .num{font-family:'Space Mono',monospace;font-weight:700;font-size:58px;color:var(--line);letter-spacing:-.02em;}
+  .dial .num small{display:block;font-size:13px;color:var(--muted);letter-spacing:.18em;font-weight:400;text-align:center;margin-top:2px;text-transform:uppercase;}
+  .reps .num{font-size:84px;}
+
+  .cues{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;text-align:center;}
+  .cues li{font-size:14.5px;color:var(--muted);}
+  .cues li::before{content:"·";color:var(--accent);margin-right:7px;font-weight:800;}
+
+  .s-bottom{display:flex;flex-direction:column;gap:9px;margin-top:8px;}
+  .nextup{font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);text-align:center;letter-spacing:.06em;}
+  .nextup b{color:var(--line);}
+  .row2{display:flex;gap:10px;}
+  .row2 .btn{padding:15px;font-size:15px;}
+
+  /* ---------- DONE ---------- */
+  #done{align-items:center;justify-content:center;text-align:center;gap:4px;}
+  .done-fig{width:120px;height:120px;margin-bottom:6px;}
+  .done-big{font-weight:900;font-size:40px;letter-spacing:-.02em;}
+  .done-sub{color:var(--muted);font-size:15px;max-width:280px;line-height:1.5;margin:6px 0 22px;}
+  .done-stat{font-family:'Space Mono',monospace;color:var(--accent);font-weight:700;font-size:14px;letter-spacing:.1em;margin-bottom:24px;}
+
+  .mute{position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:18px;
+    width:34px;height:34px;border-radius:999px;border:1px solid var(--hair);background:transparent;
+    color:var(--muted);cursor:pointer;font-size:15px;z-index:5;}
+
+  /* rounds stepper */
+  .rounds{display:flex;align-items:center;justify-content:space-between;
+    background:var(--ink-2);border:1px solid var(--hair);border-radius:12px;padding:10px 14px;margin-bottom:10px;}
+  .rlabel{font-weight:600;font-size:15px;}
+  .rlabel small{display:block;font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);font-weight:400;letter-spacing:.04em;margin-top:1px;}
+  .stepper{display:flex;align-items:center;gap:4px;}
+  .stepper button{width:38px;height:38px;border-radius:9px;border:1px solid var(--hair);background:var(--ink-3);
+    color:var(--line);font-size:22px;font-weight:700;line-height:1;cursor:pointer;}
+  .stepper button:disabled{opacity:.35;}
+  .stepper .rval{font-family:'Space Mono',monospace;font-weight:700;font-size:20px;width:34px;text-align:center;color:var(--accent);}
+
+  /* how-to link in session */
+  .howto{background:none;border:none;color:var(--muted);font-family:'Space Mono',monospace;
+    font-size:12px;letter-spacing:.06em;cursor:pointer;padding:4px;margin-top:2px;}
+  .howto b{color:var(--accent);font-weight:700;}
+  .ex-row .info{flex:none;color:var(--muted-2);font-size:15px;}
+
+  /* info bottom sheet */
+  .sheet{position:fixed;inset:0;z-index:50;display:none;}
+  .sheet.open{display:block;}
+  .sheet-bg{position:absolute;inset:0;background:rgba(6,8,11,.66);animation:fade .2s ease;}
+  .sheet-card{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;
+    background:var(--ink-2);border-top:1px solid var(--hair);border-radius:22px 22px 0 0;
+    padding:10px 24px calc(env(safe-area-inset-bottom,0px) + 24px);
+    animation:slideup .28s cubic-bezier(.2,.8,.2,1);max-height:88dvh;overflow-y:auto;}
+  @keyframes slideup{from{transform:translateY(100%);}to{transform:none;}}
+  .grab{width:38px;height:4px;background:var(--ink-3);border-radius:999px;margin:6px auto 14px;}
+  .sheet-fig{width:120px;height:120px;margin:0 auto 6px;}
+  .sheet-name{font-weight:800;font-size:24px;text-align:center;}
+  .sheet-dose{font-family:'Space Mono',monospace;font-size:13px;color:var(--accent);text-align:center;font-weight:700;letter-spacing:.08em;margin-top:3px;}
+  .sheet-desc{color:var(--line);font-size:15.5px;line-height:1.55;margin:16px 0 14px;}
+  .sheet-cues{list-style:none;margin:0 0 20px;padding:14px 16px;background:var(--ink);border-radius:12px;display:flex;flex-direction:column;gap:7px;}
+  .sheet-cues li{font-size:14px;color:var(--muted);}
+  .sheet-cues li::before{content:"·";color:var(--accent);margin-right:8px;font-weight:800;}
+  .sheet-cues .h{color:var(--line);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;}
+  .sheet-cues .h::before{content:none;}
+
+  .sheet-steps{margin:2px 0 18px;}
+  .steps-h{font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+  .step-row{display:flex;gap:13px;align-items:center;padding:12px 0;border-bottom:1px solid var(--hair);}
+  .step-row:last-child{border-bottom:none;}
+  .step-n{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);
+    font-family:'Space Mono',monospace;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;}
+  .step-fig{flex:none;width:66px;height:74px;background:var(--ink);border-radius:10px;padding:4px;}
+  .step-cap{font-size:14px;color:var(--line);line-height:1.5;}
+
+  @media (prefers-reduced-motion: reduce){
+    .view,.s-fig.move{animation:none;}
+    .dial .run{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <section id="home" class="view active">
+    <div class="top">
+      <div class="wordmark">CH<span>A</span>LK</div>
+      <div class="streak">🔥 <span><b id="streakN">0</b> day streak</span></div>
+    </div>
+
+    <div class="day-head">
+      <div class="eyebrow"><span id="dayEyebrow">Day 01</span><span id="todayTag" class="tag-today" style="display:none">Today</span></div>
+      <div class="day-num" id="dayNum">01</div>
+      <div class="day-title" id="dayTitle">—</div>
+    </div>
+    <div class="hangbar"></div>
+    <div class="meta"><b id="metaCount">0</b> exercises · about <b id="metaTime">10</b> min</div>
+
+    <ul class="ex-list" id="exList"></ul>
+
+    <div class="pills" id="pills"></div>
+    <div class="rounds">
+      <div class="rlabel">Rounds<small>repeat the whole circuit</small></div>
+      <div class="stepper">
+        <button id="rMinus" aria-label="Fewer rounds">–</button>
+        <span class="rval" id="rVal">1</span>
+        <button id="rPlus" aria-label="More rounds">+</button>
+      </div>
+    </div>
+    <div class="done-note" id="doneNote" style="display:none">Today’s session done ✓ — extra rounds won’t affect your streak</div>
+    <button class="btn btn-go" id="startBtn">Start session</button>
+  </section>
+
+  <!-- SESSION -->
+  <section id="session" class="view">
+    <button class="mute" id="muteBtn" title="Sound">🔊</button>
+    <div class="s-top">
+      <button class="x" id="quitBtn">✕</button>
+      <div class="progress"><i id="progFill"></i></div>
+    </div>
+    <div class="s-counter" id="sCounter">—</div>
+
+    <div class="stage">
+      <div class="s-fig fig" id="sFig"></div>
+      <div class="s-name" id="sName">—</div>
+      <div class="s-set" id="sSet"></div>
+      <button class="howto" id="howBtn">ⓘ <b>How to do it</b></button>
+
+      <div class="dial" id="dial">
+        <svg viewBox="0 0 200 200">
+          <circle class="track" cx="100" cy="100" r="86"></circle>
+          <circle class="run" id="dialRun" cx="100" cy="100" r="86"></circle>
+        </svg>
+        <div class="num" id="dialNum">00</div>
+      </div>
+
+      <ul class="cues" id="cues"></ul>
+    </div>
+
+    <div class="s-bottom">
+      <div class="nextup" id="nextUp"></div>
+      <div class="row2">
+        <button class="btn btn-ghost" id="skipBtn">Skip</button>
+        <button class="btn btn-go" id="primaryBtn">Done</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- DONE -->
+  <section id="done" class="view">
+    <div class="done-fig fig" id="doneFig"></div>
+    <div class="done-big">Nice work.</div>
+    <div class="done-sub" id="doneSub">Session logged. Recover well — the strength is built between sessions, not just during them.</div>
+    <div class="done-stat" id="doneStat"></div>
+    <button class="btn btn-go" id="homeBtn" style="max-width:300px">Back to home</button>
+  </section>
+
+  <!-- INFO SHEET -->
+  <div class="sheet" id="sheet">
+    <div class="sheet-bg" id="sheetBg"></div>
+    <div class="sheet-card">
+      <div class="grab"></div>
+      <div class="sheet-fig fig" id="sheetFig"></div>
+      <div class="sheet-name" id="sheetName"></div>
+      <div class="sheet-dose" id="sheetDose"></div>
+      <p class="sheet-desc" id="sheetDesc"></p>
+      <div class="sheet-steps" id="sheetSteps" style="display:none"></div>
+      <ul class="sheet-cues" id="sheetCues"></ul>
+      <button class="btn btn-ghost" id="sheetClose">Close</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================== FIGURES ============================== */
+const BAR = '<line class="bar" x1="16" y1="26" x2="104" y2="26"/>';
+const dArrow = (x,y)=>`<g class="accent"><line x1="${x}" y1="${y-12}" x2="${x}" y2="${y+6}"/><polyline points="${x-5},${y} ${x},${y+7} ${x+5},${y}"/></g>`;
+const uArrow = (x,y)=>`<g class="accent"><line x1="${x}" y1="${y+12}" x2="${x}" y2="${y-6}"/><polyline points="${x-5},${y} ${x},${y-7} ${x+5},${y}"/></g>`;
+
+const FIG = {
+  hang: `${BAR}
+    <path d="M52 26 L52 53"/><path d="M68 26 L68 53"/><path d="M52 53 L68 53"/>
+    <circle cx="60" cy="45" r="6.5"/>
+    <path d="M60 53 L60 94"/>
+    <path d="M60 94 L51 126"/><path d="M60 94 L69 126"/>`,
+
+  scapular: `${BAR}
+    <path d="M52 26 L52 50"/><path d="M68 26 L68 50"/><path d="M52 50 L68 50"/>
+    <circle cx="60" cy="42" r="6.5"/>
+    <path d="M60 50 L60 91"/>
+    <path d="M60 91 L51 123"/><path d="M60 91 L69 123"/>
+    ${dArrow(40,46)}${dArrow(80,46)}`,
+
+  active: `${BAR}
+    <path d="M52 26 L52 51"/><path d="M68 26 L68 51"/><path d="M52 51 L68 51"/>
+    <circle cx="60" cy="43" r="6.5"/>
+    <path d="M60 51 L60 92"/>
+    <path d="M60 92 L51 124"/><path d="M60 92 L69 124"/>
+    ${uArrow(40,50)}${uArrow(80,50)}`,
+
+  negative: `${BAR}
+    <path d="M52 26 L45 39 L54 50"/><path d="M68 26 L75 39 L66 50"/><path d="M54 50 L66 50"/>
+    <circle cx="60" cy="42" r="6.5"/>
+    <path d="M60 50 L60 90"/>
+    <path d="M60 90 L51 122"/><path d="M60 90 L69 122"/>
+    ${dArrow(92,52)}`,
+
+  flexed: `${BAR}
+    <circle cx="60" cy="16" r="6.5"/>
+    <path d="M52 26 L48 31 L56 35"/><path d="M68 26 L72 31 L64 35"/><path d="M56 35 L64 35"/>
+    <path d="M60 35 L60 80"/>
+    <path d="M60 80 L51 113"/><path d="M60 80 L69 113"/>`,
+
+  chinup: `${BAR}
+    <path d="M52 26 L46 37 L54 46"/><path d="M68 26 L74 37 L66 46"/><path d="M54 46 L66 46"/>
+    <circle cx="60" cy="38" r="6.5"/>
+    <path d="M60 46 L60 88"/>
+    <path d="M60 88 L51 120"/><path d="M60 88 L69 120"/>
+    ${uArrow(92,66)}`,
+
+  knee: `${BAR}
+    <path d="M52 26 L52 52"/><path d="M68 26 L68 52"/><path d="M52 52 L68 52"/>
+    <circle cx="60" cy="44" r="6.5"/>
+    <path d="M60 52 L60 86"/>
+    <path d="M60 86 L83 80 L69 68"/>
+    <path d="M60 86 L78 92 L66 78"/>`,
+
+  pushup: `<line class="ground" x1="14" y1="122" x2="106" y2="122"/>
+    <circle cx="28" cy="90" r="6.5"/>
+    <path d="M35 93 L88 105"/>
+    <path d="M42 95 L42 121"/>
+    <path d="M88 105 L106 118"/>`,
+
+  pike: `<line class="ground" x1="14" y1="122" x2="106" y2="122"/>
+    <path d="M60 54 L37 120"/>
+    <path d="M60 54 L86 120"/>
+    <circle cx="48" cy="92" r="6.5"/>`,
+
+  plank: `<line class="ground" x1="14" y1="122" x2="106" y2="122"/>
+    <circle cx="26" cy="94" r="6.5"/>
+    <path d="M33 97 L96 110 L108 118"/>
+    <path d="M40 100 L40 120 L56 120"/>`,
+
+  pullapart: `
+    <circle cx="60" cy="20" r="7"/>
+    <path d="M60 27 L60 78"/>
+    <path d="M60 78 L50 120"/><path d="M60 78 L70 120"/>
+    <path d="M60 40 L34 52"/><path d="M60 40 L86 52"/>
+    <path class="accent" d="M34 52 Q60 60 86 52"/>`,
+
+  warmup: `
+    <circle cx="58" cy="22" r="7"/>
+    <path d="M58 29 L58 80"/>
+    <path d="M58 80 L48 120"/><path d="M58 80 L68 120"/>
+    <path d="M58 42 L46 62"/>
+    <path d="M58 42 L74 30"/>
+    <path class="accent dashed" d="M74 30 a11 11 0 1 1 -0.1 0"/>`,
+
+  stretch: `
+    <circle cx="60" cy="22" r="7"/>
+    <path d="M60 29 L60 80"/>
+    <path d="M60 80 L50 120"/><path d="M60 80 L70 120"/>
+    <path d="M62 44 L38 49"/>
+    <path d="M58 56 L42 51"/>
+    ${dArrow(34,46)}`,
+
+  stoolpull: `${BAR}
+    <path d="M52 26 L46 37 L54 46"/><path d="M68 26 L74 37 L66 46"/><path d="M54 46 L66 46"/>
+    <circle cx="60" cy="38" r="6.5"/>
+    <path d="M60 46 L60 84"/>
+    <path d="M60 84 L53 103"/><path d="M60 84 L67 103"/>
+    <g class="ground"><path d="M45 104 L75 104"/><path d="M48 104 L48 118"/><path d="M72 104 L72 118"/></g>
+    ${uArrow(92,64)}`,
+
+  pronet: `<line class="ground" x1="16" y1="128" x2="104" y2="128"/>
+    <circle cx="60" cy="26" r="6.5"/>
+    <path d="M60 33 L60 98"/>
+    <path d="M60 52 L30 45"/><path d="M60 52 L90 45"/>
+    <path d="M60 98 L52 122"/><path d="M60 98 L68 122"/>
+    ${uArrow(26,40)}${uArrow(94,40)}`,
+
+  pike_start: `<line class="ground" x1="16" y1="128" x2="104" y2="128"/>
+    <path d="M62 56 L32 124"/>
+    <path d="M62 56 L94 124"/>
+    <circle cx="44" cy="96" r="6.5"/>`,
+
+  pike_bottom: `<line class="ground" x1="16" y1="128" x2="104" y2="128"/>
+    <path d="M62 56 L94 124"/>
+    <path d="M62 56 L46 98"/>
+    <path d="M46 98 L34 104 L44 122"/>
+    <circle cx="29" cy="116" r="6.5"/>
+    ${dArrow(20,100)}`
+};
+function svg(id){return `<svg viewBox="0 0 120 150">${FIG[id]||''}</svg>`;}
+
+/* ============================== ROUTINE ============================== */
+const CUES = {
+  warmup:['Shoulder rolls — 10 each way','Arm circles — 15 each way','Two easy 5-second hangs'],
+  stoolpull:['One or both feet lightly on the stool','Push just enough to help you up','Use less leg help over time'],
+  pronet:['Lie face down, arms out in a T','Thumbs up — lift arms off the floor','Squeeze shoulder blades, lower slowly'],
+  hang:['Arms fully straight','Relax and just hold on','Breathe steadily'],
+  scapular:['Keep arms dead straight','Pull shoulder blades down','Body lifts a little — no elbow bend'],
+  active:['Shoulders pulled down and back','Stay switched on, don’t hang loose','Hold steady'],
+  negative:['Jump or step so chin clears the bar','Lower as slowly as you can','Aim 4–5 seconds down'],
+  flexed:['Chin above the bar','Hold for as long as you can','Squeeze and keep breathing'],
+  chinup:['Palms facing you (underhand)','Pull your chest toward the bar','Lower under control'],
+  knee:['Hang still — no swinging','Lift knees toward your chest','Lower slowly'],
+  pushup:['Body in one straight line','Lower with control','Drop to knees if you need to'],
+  pike:['Hips high, head toward the floor','Bend the elbows, lower the crown','Press back up'],
+  plank:['Forearms down, body straight','Squeeze glutes and core','Don’t let the hips sag'],
+  pullapart:['Arms straight out in front','Pull the band apart to your chest','Squeeze shoulder blades together'],
+  stretch:['Easy shoulder and chest stretch','Hold each side','Breathe out and loosen up']
+};
+
+const DESC = {
+  warmup:"A few gentle minutes to wake up the shoulders and grip before you load them. Loosen the joints, get some blood into the muscles, and take a couple of easy hangs so the first proper set doesn’t come as a shock.",
+  hang:"The foundation of everything. Reach up, grip the bar with both hands (palms facing away), and simply hang with your arms completely straight and feet off the floor. It builds grip and gets your shoulders and hands used to holding your full bodyweight. Step up off the stool to reach the bar rather than jumping.",
+  scapular:"A small but crucial movement. Hang with straight arms, then — without bending your elbows — pull your shoulder blades down and together so your body rises an inch or two. Pause, then lower back to a relaxed hang. This teaches the shoulder-blade control that every pull-up starts with.",
+  active:"Like a dead hang, but switched on. Instead of hanging loose, keep your shoulders pulled down and back and your core gently braced the whole time. It strengthens the exact position you hold at the bottom of every pull-up.",
+  negative:"The single best exercise for building your first pull-up. Use the stool to step up until your chin is over the bar, take your feet off, then lower yourself as slowly as you possibly can — aim for four to five seconds — until your arms are straight. Lowering under control builds the strength you need to pull up.",
+  flexed:"Holding the top of a pull-up. Use the stool to get your chin above the bar, take your feet away, and hold there with your elbows bent for as long as you can. It builds strength and confidence in the hardest part of the range.",
+  chinup:"A pull-up with your palms facing you (underhand grip), which brings the biceps in to help — so it’s a little easier than a standard pull-up. Pull your chest toward the bar, then lower all the way down under control. Rest a foot on the stool to assist if you can’t yet do one unaided.",
+  stoolpull:"A pull-up where the stool takes some of your weight, so you can train the full movement before you can do one unaided. Set the stool under the bar, rest one or both feet lightly on it, and push through your feet just enough to help pull your chin over the bar. Use as little leg help as you can manage — the goal is to gradually need the stool less.",
+  knee:"Core work while you hang. From a still dead hang, draw your knees up toward your chest, then lower them slowly without swinging. It builds the midsection control that stops you swinging during pull-ups.",
+  pushup:"The classic press, balancing all the pulling. Hands about shoulder-width, body in one straight line from head to heels, lower your chest toward the floor and press back up. Drop to your knees if a full one is too much for now.",
+  pike:"A push-up angled to hit the shoulders. Start in a downward-dog shape — hips high, hands and feet on the floor, head pointing down — then bend your elbows to lower the crown of your head toward the floor and press back up. It’s the bodyweight route to stronger shoulders.",
+  plank:"A still hold for the whole midsection. Rest on your forearms and toes with your body in one straight line, squeeze your glutes and stomach, and hold — don’t let your hips sag or pike up.",
+  pronet:"A gentle move for the back of the shoulders and upper back, balancing all the pushing and pulling. Lie face down, arms out to the sides like a T with thumbs up, and lift your arms a few inches off the floor by squeezing your shoulder blades together. Lower slowly. No kit needed.",
+  stretch:"Easy mobility to finish. Take each shoulder gently through some stretches — arm across the chest, hands behind the back, slow circles — to keep the joints healthy and loose. Nothing forced, just unwind."
+};
+
+// step-by-step sequences, keyed by figure id (shown in the info sheet when present)
+const STEPS = {
+  pike: [
+    {fig:'pike_start',  text:'Start in an upside-down V — hips pushed high, arms and legs straight, head hanging between your arms. Like a downward dog.'},
+    {fig:'pike_bottom', text:'Bend your elbows and lower the crown of your head toward the floor, just in front of your hands. Let the elbows travel back at about 45°, not flare out sideways.'},
+    {fig:'pike_start',  text:'Press back up until your arms are straight and you’re in the V again. That’s one rep — keep the hips high the whole time.'}
+  ]
+};
+
+// type: 'timed' (seconds) or 'reps'
+const DAYS = [
+  { title:'Hang & activate', warmup:90, ex:[
+    {fig:'hang',     name:'Dead hang',          type:'timed', sets:3, seconds:15, rest:45},
+    {fig:'scapular', name:'Scapular pulls',     type:'reps',  sets:3, reps:6,     rest:45},
+    {fig:'knee',     name:'Hanging knee raises',type:'reps',  sets:3, reps:8,     rest:45},
+  ]},
+  { title:'Negatives', warmup:90, ex:[
+    {fig:'negative', name:'Negative pull-ups',  type:'reps',  sets:4, reps:3,     rest:75},
+    {fig:'hang',     name:'Dead hang',          type:'timed', sets:2, seconds:20, rest:60},
+  ]},
+  { title:'Push & core', warmup:90, ex:[
+    {fig:'pushup',   name:'Push-ups',           type:'reps',  sets:3, reps:10,    rest:45},
+    {fig:'pike',     name:'Pike push-ups',      type:'reps',  sets:3, reps:7,     rest:45},
+    {fig:'plank',    name:'Plank',              type:'timed', sets:3, seconds:30, rest:45},
+  ]},
+  { title:'Assisted pulls', warmup:90, ex:[
+    {fig:'stoolpull',name:'Stool-assisted pull-ups', type:'reps', sets:3, reps:6,  rest:75},
+    {fig:'chinup',   name:'Chin-ups (assisted)',type:'reps',  sets:3, reps:4,     rest:75},
+    {fig:'scapular', name:'Scapular pulls',     type:'reps',  sets:2, reps:8,     rest:45},
+  ]},
+  { title:'Holds', warmup:90, ex:[
+    {fig:'flexed',   name:'Flexed-arm hang',    type:'timed', sets:4, seconds:10, rest:60},
+    {fig:'active',   name:'Active hang',        type:'timed', sets:3, seconds:15, rest:45},
+  ]},
+  { title:'Negatives & assisted', warmup:90, ex:[
+    {fig:'negative', name:'Negative pull-ups',  type:'reps',  sets:3, reps:3,     rest:75},
+    {fig:'stoolpull',name:'Stool-assisted pull-ups', type:'reps', sets:3, reps:5,  rest:60},
+    {fig:'knee',     name:'Hanging knee raises',type:'reps',  sets:2, reps:10,    rest:45},
+  ]},
+  { title:'Recovery & mobility', warmup:60, ex:[
+    {fig:'hang',     name:'Easy dead hangs',    type:'timed', sets:3, seconds:10, rest:40},
+    {fig:'pronet',   name:'Prone T raises',      type:'reps',  sets:3, reps:12,    rest:30},
+    {fig:'stretch',  name:'Shoulder mobility',  type:'timed', sets:1, seconds:120,rest:0},
+  ]},
+];
+
+function dose(ex){
+  return ex.type==='timed'
+    ? `${ex.sets}×${ex.seconds}s`
+    : `${ex.sets}×${ex.reps}`;
+}
+function estMinutes(day, rnds=1){
+  const circuit = day.ex.reduce((acc,ex,i)=>{
+    const work = ex.type==='timed' ? ex.seconds : ex.reps*3;
+    const rests = (ex.sets-1)*ex.rest + ((i<day.ex.length-1)?ex.rest:0);
+    return acc + ex.sets*work + rests;
+  },0);
+  const s = day.warmup + circuit*rnds + (rnds-1)*90;
+  return Math.max(6, Math.round(s/60));
+}
+
+/* ============================== STATE ============================== */
+const KEY='chalk:v1';
+let state={ dayIndex:0, streak:0, lastCompleted:null, history:[], settings:{sound:true, rounds:1} };
+let shownDay=0;
+let rounds=1;
+
+const hasClaudeStore = typeof window!=='undefined' && window.storage && typeof window.storage.get==='function';
+const hasLocal = (()=>{ try{ localStorage.setItem('__chalk_t','1'); localStorage.removeItem('__chalk_t'); return true; }catch(e){ return false; } })();
+
+async function loadState(){
+  try{
+    if(hasClaudeStore){ const r=await window.storage.get(KEY); if(r&&r.value){ state=Object.assign(state,JSON.parse(r.value)); } return; }
+  }catch(e){ /* first run / missing key */ }
+  try{ if(hasLocal){ const v=localStorage.getItem(KEY); if(v) state=Object.assign(state,JSON.parse(v)); } }catch(e){}
+}
+async function saveState(){
+  try{ if(hasClaudeStore){ await window.storage.set(KEY, JSON.stringify(state)); return; } }catch(e){}
+  try{ if(hasLocal){ localStorage.setItem(KEY, JSON.stringify(state)); } }catch(e){}
+}
+const todayStr = ()=> new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD local
+function daysBetween(a,b){ return Math.round((new Date(b)-new Date(a))/86400000); }
+
+/* ============================== HOME RENDER ============================== */
+const $ = s=>document.querySelector(s);
+function pad(n){return String(n).padStart(2,'0');}
+
+function renderHome(){
+  const d = DAYS[shownDay];
+  $('#streakN').textContent = state.streak;
+  $('#dayEyebrow').textContent = 'Day '+pad(shownDay+1);
+  $('#dayNum').textContent = pad(shownDay+1);
+  $('#dayTitle').textContent = d.title;
+  $('#metaCount').textContent = d.ex.length;
+  $('#metaTime').textContent = estMinutes(d, rounds);
+  $('#todayTag').style.display = (shownDay===state.dayIndex) ? 'inline-block':'none';
+
+  const list = $('#exList'); list.innerHTML='';
+  d.ex.forEach(ex=>{
+    const li=document.createElement('li'); li.className='ex-row';
+    li.innerHTML = `<div class="mini fig">${svg(ex.fig)}</div>
+      <div class="ex-name">${ex.name}</div>
+      <div class="ex-dose">${dose(ex)}</div>
+      <div class="info">ⓘ</div>`;
+    li.onclick=()=>openInfo(ex.fig, ex.name, dose(ex));
+    list.appendChild(li);
+  });
+
+  const pills = $('#pills'); pills.innerHTML='';
+  for(let i=0;i<7;i++){
+    const b=document.createElement('button');
+    b.className='pill'+(i===shownDay?' sel':'')+(i===state.dayIndex?' done':'');
+    b.textContent=i+1;
+    b.onclick=()=>{ shownDay=i; renderHome(); };
+    pills.appendChild(b);
+  }
+  const doneToday = state.lastCompleted===todayStr();
+  $('#doneNote').style.display = doneToday ? 'block':'none';
+  $('#startBtn').textContent = (shownDay===state.dayIndex && !doneToday) ? 'Start session'
+                              : (shownDay!==state.dayIndex ? 'Start this session' : 'Repeat session');
+  $('#muteBtn').textContent = state.settings.sound ? '🔊':'🔈';
+}
+
+/* ============================== SESSION ENGINE ============================== */
+let steps=[], idx=0, remaining=0, ticker=null, wakeLock=null, audioCtx=null;
+
+function buildSteps(day, rnds){
+  const out=[];
+  out.push({kind:'warmup', name:'Warm-up', fig:'warmup', seconds:day.warmup, cues:CUES.warmup});
+  for(let r=0;r<rnds;r++){
+    day.ex.forEach((ex,ei)=>{
+      for(let s=0;s<ex.sets;s++){
+        out.push({
+          kind: ex.type==='timed' ? 'timed':'reps',
+          name: ex.name, fig:ex.fig, cues:CUES[ex.fig]||[],
+          seconds: ex.seconds, reps: ex.reps, set:s+1, sets:ex.sets,
+          round:r+1, rounds:rnds
+        });
+        const lastSet = s===ex.sets-1, lastEx = ei===day.ex.length-1, lastRound = r===rnds-1;
+        const veryLast = lastSet && lastEx && lastRound;
+        if(veryLast) continue;
+        if(lastSet && lastEx){ out.push({kind:'rest', seconds:90, roundBreak:true}); }
+        else if(ex.rest>0){ out.push({kind:'rest', seconds:ex.rest}); }
+      }
+    });
+  }
+  out.forEach((st,i)=>{ if(st.kind==='rest'){ const nx=out.slice(i+1).find(x=>x.kind!=='rest'); st.next = nx?nx.name:''; } });
+  return out;
+}
+
+const C = 2*Math.PI*86;
+function setView(id){ document.querySelectorAll('.view').forEach(v=>v.classList.remove('active')); $('#'+id).classList.add('active'); }
+
+function startSession(){
+  unlockAudio();
+  requestWake();
+  steps = buildSteps(DAYS[shownDay], rounds);
+  idx=0;
+  setView('session');
+  showStep();
+}
+
+function showStep(){
+  clearInterval(ticker);
+  const st=steps[idx];
+  $('#progFill').style.width = Math.round((idx/steps.length)*100)+'%';
+
+  // counter
+  let counter;
+  if(st.kind==='warmup') counter='WARM-UP';
+  else if(st.kind==='rest') counter = st.roundBreak ? 'ROUND BREAK' : 'REST';
+  else if(st.rounds>1) counter = `ROUND ${st.round} / ${st.rounds}`;
+  else {
+    const workSteps = steps.filter(s=>s.kind==='timed'||s.kind==='reps');
+    const workNum = steps.slice(0,idx+1).filter(s=>s.kind==='timed'||s.kind==='reps').length;
+    counter = `MOVE ${workNum} / ${workSteps.length}`;
+  }
+  $('#sCounter').textContent = counter;
+
+  const dial=$('#dial'), dialNum=$('#dialNum'), run=$('#dialRun');
+  const fig=$('#sFig');
+
+  $('#howBtn').style.display = (st.kind==='rest') ? 'none' : 'block';
+
+  if(st.kind==='rest'){
+    $('#sName').textContent = st.roundBreak ? 'Round complete' : 'Rest';
+    $('#sSet').textContent='';
+    fig.innerHTML=''; fig.classList.remove('move');
+    $('#cues').innerHTML='';
+    $('#nextUp').innerHTML = st.next ? `${st.roundBreak?'Next round':'Next up'} · <b>${st.next}</b>` : '';
+    dial.classList.remove('reps'); dial.style.display='flex';
+    $('#skipBtn').textContent='Skip rest'; $('#primaryBtn').textContent='+20s';
+    $('#primaryBtn').onclick=()=>addTime(20);
+    $('#skipBtn').onclick=next;
+    startTimer(st.seconds);
+    return;
+  }
+
+  // work / warmup
+  fig.innerHTML = svg(st.fig);
+  const moving = ['negative','chinup','knee','pushup','pike','pullapart','warmup'].includes(st.fig);
+  fig.classList.toggle('move', moving);
+  $('#sName').textContent = st.name;
+  $('#sSet').textContent = st.sets>1 ? `SET ${st.set} OF ${st.sets}` : (st.kind==='warmup'?'GET LOOSE':'');
+  $('#cues').innerHTML = (st.cues||[]).map(c=>`<li>${c}</li>`).join('');
+  const nx = steps.slice(idx+1).find(s=>s.kind!=='rest');
+  $('#nextUp').innerHTML = nx ? `Next up · <b>${nx.name}</b>` : 'Last one — finish strong';
+
+  if(st.kind==='reps'){
+    dial.classList.add('reps'); dial.style.display='flex';
+    dialNum.innerHTML = `${st.reps}<small>reps</small>`;
+    run.style.strokeDasharray=C; run.style.strokeDashoffset=0;
+    $('#skipBtn').textContent='Skip'; $('#primaryBtn').textContent='Done set';
+    $('#primaryBtn').onclick=()=>{ beep(660,.12); next(); };
+    $('#skipBtn').onclick=next;
+  } else { // timed or warmup
+    dial.classList.remove('reps'); dial.style.display='flex';
+    $('#skipBtn').textContent='Skip'; $('#primaryBtn').textContent='+15s';
+    $('#primaryBtn').onclick=()=>addTime(15);
+    $('#skipBtn').onclick=next;
+    startTimer(st.seconds);
+  }
+}
+
+let stepTotal=0;
+function paintTimer(){
+  const run=$('#dialRun'); run.style.strokeDasharray=C;
+  const frac = stepTotal>0 ? Math.max(0,remaining/stepTotal) : 0;
+  run.style.strokeDashoffset = C*(1-frac);
+  $('#dialNum').innerHTML = `${pad(Math.ceil(Math.max(0,remaining)))}<small>sec</small>`;
+}
+function runTicker(){
+  clearInterval(ticker);
+  paintTimer();
+  ticker=setInterval(()=>{
+    remaining-=0.1;
+    if(remaining<=3.0 && remaining>0){ const w=Math.ceil(remaining); if(Math.abs(remaining-w)<0.06 && w<=3) beep(880,.06); }
+    if(remaining<=0){ clearInterval(ticker); ticker=null; beep(620,.22); buzz(); next(); return; }
+    paintTimer();
+  },100);
+}
+function startTimer(sec){ stepTotal=sec; remaining=sec; runTicker(); }
+function addTime(sec){ remaining+=sec; stepTotal=Math.max(stepTotal,remaining); paintTimer(); }
+function pauseTimer(){ if(ticker){ clearInterval(ticker); ticker=null; } }
+function resumeTimer(){ if(remaining>0) runTicker(); }
+
+function next(){
+  clearInterval(ticker);
+  idx++;
+  if(idx>=steps.length){ finish(); return; }
+  showStep();
+}
+
+function finish(){
+  releaseWake();
+  // logging + streak
+  const t=todayStr();
+  if(state.lastCompleted!==t){
+    if(state.lastCompleted && daysBetween(state.lastCompleted,t)===1) state.streak+=1;
+    else state.streak=1;
+    state.lastCompleted=t;
+    state.history.push(t); if(state.history.length>365) state.history.shift();
+  }
+  const finishedDay = shownDay;
+  // advance rotation pointer only if they did the "due" day
+  if(finishedDay===state.dayIndex){ state.dayIndex=(state.dayIndex+1)%7; }
+  shownDay = state.dayIndex;
+  saveState();
+
+  $('#doneFig').innerHTML = svg('flexed');
+  $('#doneStat').textContent = `🔥 ${state.streak} day${state.streak===1?'':'s'} · next: Day ${pad(state.dayIndex+1)} — ${DAYS[state.dayIndex].title}`;
+  $('#doneSub').textContent = (finishedDay===6)
+    ? 'Recovery day logged. You’ve been through the full week — strength is building underneath.'
+    : 'Session logged. Rest up — muscle and tendon get stronger between sessions, not during them.';
+  setView('done');
+  beep(523,.16); setTimeout(()=>beep(784,.22),150);
+}
+
+function quit(){
+  clearInterval(ticker);
+  releaseWake();
+  setView('home'); renderHome();
+}
+
+/* ============================== AUDIO / WAKE / HAPTICS ============================== */
+function unlockAudio(){
+  if(!state.settings.sound) return;
+  try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); }catch(e){}
+}
+function beep(freq,dur){
+  if(!state.settings.sound || !audioCtx) return;
+  try{
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type='sine'; o.frequency.value=freq;
+    o.connect(g); g.connect(audioCtx.destination);
+    const t=audioCtx.currentTime;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.22,t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.start(t); o.stop(t+dur+0.02);
+  }catch(e){}
+}
+function buzz(){ try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){} }
+async function requestWake(){ try{ if('wakeLock' in navigator) wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
+function releaseWake(){ try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && $('#session').classList.contains('active')) requestWake(); });
+
+/* ============================== INFO SHEET ============================== */
+let resumeOnClose=false;
+function openInfo(fig, name, doseText){
+  // pause a running timer while reading
+  resumeOnClose=false;
+  if($('#session').classList.contains('active') && ticker){ pauseTimer(); resumeOnClose=true; }
+  $('#sheetFig').innerHTML = svg(fig);
+  $('#sheetName').textContent = name;
+  $('#sheetDose').textContent = doseText || '';
+  $('#sheetDesc').textContent = DESC[fig] || '';
+  const cues = CUES[fig] || [];
+  $('#sheetCues').innerHTML = '<li class="h">Keep in mind</li>' + cues.map(c=>`<li>${c}</li>`).join('');
+  const stEl=$('#sheetSteps'), seq=STEPS[fig];
+  if(seq){
+    stEl.style.display='block';
+    stEl.innerHTML = '<div class="steps-h">Step by step</div>' +
+      seq.map((s,i)=>`<div class="step-row"><div class="step-n">${i+1}</div><div class="step-fig fig">${svg(s.fig)}</div><div class="step-cap">${s.text}</div></div>`).join('');
+  } else { stEl.style.display='none'; stEl.innerHTML=''; }
+  $('#sheet').classList.add('open');
+}
+function closeInfo(){
+  $('#sheet').classList.remove('open');
+  if(resumeOnClose){ resumeOnClose=false; resumeTimer(); }
+}
+$('#sheetClose').onclick=closeInfo;
+$('#sheetBg').onclick=closeInfo;
+$('#howBtn').onclick=()=>{
+  const st=steps[idx]; if(!st) return;
+  const doseText = st.kind==='timed' ? `${st.seconds}s hold` : (st.reps?`${st.reps} reps`:'');
+  openInfo(st.fig, st.name, st.sets>1?`Set ${st.set} of ${st.sets}`:doseText);
+};
+
+/* ============================== ROUNDS ============================== */
+function updateRounds(){
+  $('#rVal').textContent = rounds;
+  $('#rMinus').disabled = rounds<=1;
+  $('#rPlus').disabled = rounds>=4;
+  const d=DAYS[shownDay]; $('#metaTime').textContent = estMinutes(d, rounds);
+}
+$('#rMinus').onclick=()=>{ if(rounds>1){ rounds--; state.settings.rounds=rounds; updateRounds(); saveState(); } };
+$('#rPlus').onclick=()=>{ if(rounds<4){ rounds++; state.settings.rounds=rounds; updateRounds(); saveState(); } };
+
+/* ============================== WIRING ============================== */
+$('#startBtn').onclick=startSession;
+$('#quitBtn').onclick=quit;
+$('#homeBtn').onclick=()=>{ setView('home'); renderHome(); };
+$('#muteBtn').onclick=()=>{ state.settings.sound=!state.settings.sound; if(state.settings.sound) unlockAudio(); $('#muteBtn').textContent=state.settings.sound?'🔊':'🔈'; saveState(); };
+
+(async function init(){
+  await loadState();
+  rounds = (state.settings && state.settings.rounds) ? state.settings.rounds : 1;
+  // if a new day arrived and rotation is "due", keep shownDay on the due day
+  shownDay = state.dayIndex;
+  renderHome();
+  updateRounds();
+})();
+</script>
+</body>
+</html>
