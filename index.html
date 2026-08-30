@@ -49,6 +49,7 @@
   }
   .fig .bar{stroke-width:5.5;}
   .fig .accent,.fig .accent *{stroke:var(--accent);stroke-width:4;}
+  .fig .wt line{stroke:var(--accent);stroke-width:4.5;}
   .fig .ground{stroke:var(--muted-2);stroke-width:3.5;}
   .fig .dashed{stroke-dasharray:5 7;}
 
@@ -79,7 +80,7 @@
   .ex-name{font-weight:600;font-size:15.5px;flex:1;}
   .ex-dose{font-family:'Space Mono',monospace;font-size:13px;color:var(--accent);font-weight:700;white-space:nowrap;}
 
-  .pills{display:flex;gap:7px;justify-content:space-between;margin:14px 0 12px;}
+  .pills{display:flex;gap:7px;justify-content:space-between;margin:0 0 12px;}
   .pill{flex:1;height:34px;border:1px solid var(--hair);border-radius:8px;background:transparent;color:var(--muted);
     font-family:'Space Mono',monospace;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;}
   .pill.sel{border-color:var(--accent);color:var(--accent);}
@@ -183,6 +184,27 @@
   .step-fig{flex:none;width:66px;height:74px;background:var(--ink);border-radius:10px;padding:4px;}
   .step-cap{font-size:14px;color:var(--line);line-height:1.5;}
 
+  .pills-head{display:flex;justify-content:space-between;align-items:center;margin:12px 0 6px;
+    font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+  .link{background:none;border:none;color:var(--accent);font-family:'Space Mono',monospace;
+    font-size:11px;letter-spacing:.08em;font-weight:700;cursor:pointer;text-transform:uppercase;padding:2px 0;}
+
+  .week-title{font-weight:800;font-size:20px;}
+  .week-sub{font-family:'Space Mono',monospace;font-size:11.5px;color:var(--muted);letter-spacing:.03em;margin:4px 0 10px;}
+  .week-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:8px;}
+  .wk-card{background:var(--ink-2);border:1px solid var(--hair);border-radius:14px;padding:13px 16px;}
+  .wk-card.today{border-color:var(--accent);}
+  .wk-head{display:flex;align-items:center;gap:9px;cursor:pointer;}
+  .wk-day{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);white-space:nowrap;}
+  .wk-name{font-weight:700;font-size:16px;flex:1;}
+  .wk-go{font-family:'Space Mono',monospace;font-size:12px;color:var(--accent);font-weight:700;white-space:nowrap;}
+  .wk-ex{display:flex;flex-direction:column;margin-top:6px;}
+  .wk-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--hair);cursor:pointer;}
+  .wk-row .mini{width:30px;height:38px;flex:none;opacity:.82;}
+  .wk-row .mini path,.wk-row .mini line,.wk-row .mini circle,.wk-row .mini polyline{stroke-width:6;}
+  .wk-exname{flex:1;font-size:14px;}
+  .wk-dose{font-family:'Space Mono',monospace;font-size:12px;color:var(--accent);font-weight:700;white-space:nowrap;}
+
   @media (prefers-reduced-motion: reduce){
     .view,.s-fig.move{animation:none;}
     .dial .run{transition:none;}
@@ -209,6 +231,7 @@
 
     <ul class="ex-list" id="exList"></ul>
 
+    <div class="pills-head"><span>This week</span><button class="link" id="weekBtn">Review all 7 ›</button></div>
     <div class="pills" id="pills"></div>
     <div class="rounds">
       <div class="rlabel">Rounds<small>repeat the whole circuit</small></div>
@@ -220,6 +243,16 @@
     </div>
     <div class="done-note" id="doneNote" style="display:none">Today’s session done ✓ — extra rounds won’t affect your streak</div>
     <button class="btn btn-go" id="startBtn">Start session</button>
+  </section>
+
+  <!-- WEEK OVERVIEW -->
+  <section id="week" class="view">
+    <div class="s-top">
+      <button class="x" id="weekBack">‹</button>
+      <div class="week-title">The week</div>
+    </div>
+    <div class="week-sub">Tap a day to load it · tap a move to learn it</div>
+    <div class="week-list" id="weekList"></div>
   </section>
 
   <!-- SESSION -->
@@ -288,6 +321,8 @@
 const BAR = '<line class="bar" x1="16" y1="26" x2="104" y2="26"/>';
 const dArrow = (x,y)=>`<g class="accent"><line x1="${x}" y1="${y-12}" x2="${x}" y2="${y+6}"/><polyline points="${x-5},${y} ${x},${y+7} ${x+5},${y}"/></g>`;
 const uArrow = (x,y)=>`<g class="accent"><line x1="${x}" y1="${y+12}" x2="${x}" y2="${y-6}"/><polyline points="${x-5},${y} ${x},${y-7} ${x+5},${y}"/></g>`;
+
+const wt = (x,y)=>`<g class="wt"><line x1="${x-6}" y1="${y}" x2="${x+6}" y2="${y}"/><line x1="${x-6}" y1="${y-3.5}" x2="${x-6}" y2="${y+3.5}"/><line x1="${x+6}" y1="${y-3.5}" x2="${x+6}" y2="${y+3.5}"/></g>`;
 
 const FIG = {
   hang: `${BAR}
@@ -401,7 +436,42 @@ const FIG = {
     <path d="M62 56 L46 98"/>
     <path d="M46 98 L34 104 L44 122"/>
     <circle cx="29" cy="116" r="6.5"/>
-    ${dArrow(20,100)}`
+    ${dArrow(20,100)}`,
+
+  press: `
+    <circle cx="60" cy="30" r="7"/>
+    <path d="M60 37 L60 82"/>
+    <path d="M60 82 L50 120"/><path d="M60 82 L70 120"/>
+    <path d="M56 46 L48 20"/><path d="M64 46 L72 20"/>
+    ${wt(48,17)}${wt(72,17)}`,
+
+  press_start: `
+    <circle cx="60" cy="30" r="7"/>
+    <path d="M60 37 L60 82"/>
+    <path d="M60 82 L50 120"/><path d="M60 82 L70 120"/>
+    <path d="M56 46 L47 50 L51 40"/><path d="M64 46 L73 50 L69 40"/>
+    ${wt(50,38)}${wt(70,38)}`,
+
+  lateral: `
+    <circle cx="60" cy="26" r="7"/>
+    <path d="M60 33 L60 84"/>
+    <path d="M60 84 L50 120"/><path d="M60 84 L70 120"/>
+    <path d="M60 46 L31 44"/><path d="M60 46 L89 44"/>
+    ${wt(28,44)}${wt(92,44)}`,
+
+  row: `<line class="ground" x1="16" y1="126" x2="104" y2="126"/>
+    <circle cx="30" cy="56" r="7"/>
+    <path d="M36 60 L76 74"/>
+    <path d="M76 74 L70 120"/><path d="M76 74 L84 120"/>
+    <path d="M47 63 L45 94"/>
+    ${wt(45,98)}`,
+
+  curl: `
+    <circle cx="60" cy="26" r="7"/>
+    <path d="M60 33 L60 84"/>
+    <path d="M60 84 L50 120"/><path d="M60 84 L70 120"/>
+    <path d="M54 46 L52 70 L57 52"/><path d="M66 46 L68 70 L63 52"/>
+    ${wt(56,52)}${wt(64,52)}`
 };
 function svg(id){return `<svg viewBox="0 0 120 150">${FIG[id]||''}</svg>`;}
 
@@ -410,6 +480,10 @@ const CUES = {
   warmup:['Shoulder rolls — 10 each way','Arm circles — 15 each way','Two easy 5-second hangs'],
   stoolpull:['One or both feet lightly on the stool','Push just enough to help you up','Use less leg help over time'],
   pronet:['Lie face down, arms out in a T','Thumbs up — lift arms off the floor','Squeeze shoulder blades, lower slowly'],
+  press:['Weights at your shoulders, palms forward','Press straight up, ribs down','Lower under control'],
+  lateral:['Slight bend in the elbows','Raise to shoulder height, no higher','Lead with the elbows, no swing'],
+  row:['Hinge forward, keep a flat back','Pull the weights to your lower ribs','Squeeze shoulder blades, lower slow'],
+  curl:['Upper arms still by your sides','Curl up toward your shoulders','Lower slowly, no swinging'],
   hang:['Arms fully straight','Relax and just hold on','Breathe steadily'],
   scapular:['Keep arms dead straight','Pull shoulder blades down','Body lifts a little — no elbow bend'],
   active:['Shoulders pulled down and back','Stay switched on, don’t hang loose','Hold steady'],
@@ -438,11 +512,20 @@ const DESC = {
   pike:"A push-up angled to hit the shoulders. Start in a downward-dog shape — hips high, hands and feet on the floor, head pointing down — then bend your elbows to lower the crown of your head toward the floor and press back up. It’s the bodyweight route to stronger shoulders.",
   plank:"A still hold for the whole midsection. Rest on your forearms and toes with your body in one straight line, squeeze your glutes and stomach, and hold — don’t let your hips sag or pike up.",
   pronet:"A gentle move for the back of the shoulders and upper back, balancing all the pushing and pulling. Lie face down, arms out to the sides like a T with thumbs up, and lift your arms a few inches off the floor by squeezing your shoulder blades together. Lower slowly. No kit needed.",
-  stretch:"Easy mobility to finish. Take each shoulder gently through some stretches — arm across the chest, hands behind the back, slow circles — to keep the joints healthy and loose. Nothing forced, just unwind."
+  stretch:"Easy mobility to finish. Take each shoulder gently through some stretches — arm across the chest, hands behind the back, slow circles — to keep the joints healthy and loose. Nothing forced, just unwind.",
+  press:"Overhead pressing for the shoulders — the accessible way to build the pressing strength a pike push-up needs. Stand tall with a weight in each hand at shoulder height, palms facing forward. Press both weights straight up overhead until your arms are almost straight, then lower under control back to your shoulders. Keep your ribs down and core braced so you don’t arch your lower back.",
+  lateral:"Builds the width and shape of your shoulders. Stand with a weight in each hand by your sides and a slight bend in the elbows. Raise both arms out to the sides until they’re level with your shoulders, then lower slowly. Lead with the elbows rather than the hands, and don’t swing or use momentum.",
+  row:"Horizontal pulling that builds the back muscles behind every pull-up. Hinge forward at the hips with a flat back, arms hanging straight down with a weight in each hand. Pull both weights up toward your lower ribs, squeezing your shoulder blades together, then lower under control. Keep your neck long and your back flat, not rounded.",
+  curl:"Direct work for the biceps, which support your chin-ups. Stand with a weight in each hand, arms by your sides, palms facing forward. Bend at the elbows to curl the weights up toward your shoulders while keeping your upper arms still, then lower slowly. No swinging — let the muscle do the work."
 };
 
 // step-by-step sequences, keyed by figure id (shown in the info sheet when present)
 const STEPS = {
+  press: [
+    {fig:'press_start', text:'Stand tall with a weight in each hand at shoulder height, palms facing forward and elbows tucked in.'},
+    {fig:'press',       text:'Press both weights straight up overhead until your arms are almost straight. Keep your core braced and ribs down — don’t arch back.'},
+    {fig:'press_start', text:'Lower them back down to your shoulders under control. That’s one rep.'}
+  ],
   pike: [
     {fig:'pike_start',  text:'Start in an upside-down V — hips pushed high, arms and legs straight, head hanging between your arms. Like a downward dog.'},
     {fig:'pike_bottom', text:'Bend your elbows and lower the crown of your head toward the floor, just in front of your hands. Let the elbows travel back at about 45°, not flare out sideways.'},
@@ -461,19 +544,21 @@ const DAYS = [
     {fig:'negative', name:'Negative pull-ups',  type:'reps',  sets:4, reps:3,     rest:75},
     {fig:'hang',     name:'Dead hang',          type:'timed', sets:2, seconds:20, rest:60},
   ]},
-  { title:'Push & core', warmup:90, ex:[
-    {fig:'pushup',   name:'Push-ups',           type:'reps',  sets:3, reps:10,    rest:45},
-    {fig:'pike',     name:'Pike push-ups',      type:'reps',  sets:3, reps:7,     rest:45},
-    {fig:'plank',    name:'Plank',              type:'timed', sets:3, seconds:30, rest:45},
+  { title:'Press & core', warmup:90, ex:[
+    {fig:'pushup',   name:'Push-ups',              type:'reps',  sets:3, reps:10,    rest:45},
+    {fig:'press',    name:'Shoulder press (4 kg)', type:'reps',  sets:3, reps:10,    rest:60},
+    {fig:'lateral',  name:'Lateral raises (4 kg)', type:'reps',  sets:3, reps:12,    rest:45},
+    {fig:'plank',    name:'Plank',                 type:'timed', sets:3, seconds:30, rest:45},
   ]},
   { title:'Assisted pulls', warmup:90, ex:[
     {fig:'stoolpull',name:'Stool-assisted pull-ups', type:'reps', sets:3, reps:6,  rest:75},
     {fig:'chinup',   name:'Chin-ups (assisted)',type:'reps',  sets:3, reps:4,     rest:75},
-    {fig:'scapular', name:'Scapular pulls',     type:'reps',  sets:2, reps:8,     rest:45},
+    {fig:'row',      name:'Bent-over rows (4 kg)',type:'reps', sets:3, reps:10,    rest:60},
   ]},
-  { title:'Holds', warmup:90, ex:[
+  { title:'Holds & arms', warmup:90, ex:[
     {fig:'flexed',   name:'Flexed-arm hang',    type:'timed', sets:4, seconds:10, rest:60},
     {fig:'active',   name:'Active hang',        type:'timed', sets:3, seconds:15, rest:45},
+    {fig:'curl',     name:'Bicep curls (4 kg)', type:'reps',  sets:3, reps:10,    rest:45},
   ]},
   { title:'Negatives & assisted', warmup:90, ex:[
     {fig:'negative', name:'Negative pull-ups',  type:'reps',  sets:3, reps:3,     rest:75},
@@ -562,6 +647,29 @@ function renderHome(){
   $('#startBtn').textContent = (shownDay===state.dayIndex && !doneToday) ? 'Start session'
                               : (shownDay!==state.dayIndex ? 'Start this session' : 'Repeat session');
   $('#muteBtn').textContent = state.settings.sound ? '🔊':'🔈';
+}
+
+/* ============================== WEEK OVERVIEW ============================== */
+function renderWeek(){
+  const list=$('#weekList'); list.innerHTML='';
+  DAYS.forEach((d,i)=>{
+    const card=document.createElement('div');
+    card.className='wk-card'+(i===state.dayIndex?' today':'');
+    const rows=d.ex.map(ex=>`<div class="wk-row" data-fig="${ex.fig}" data-name="${ex.name}" data-dose="${dose(ex)}">
+        <div class="mini fig">${svg(ex.fig)}</div>
+        <div class="wk-exname">${ex.name}</div>
+        <div class="wk-dose">${dose(ex)}</div></div>`).join('');
+    card.innerHTML=`<div class="wk-head">
+        <span class="wk-day">Day ${pad(i+1)}${i===state.dayIndex?' · today':''}</span>
+        <span class="wk-name">${d.title}</span>
+        <span class="wk-go">Load ›</span></div>
+      <div class="wk-ex">${rows}</div>`;
+    card.querySelector('.wk-head').onclick=()=>{ shownDay=i; setView('home'); renderHome(); updateRounds(); };
+    card.querySelectorAll('.wk-row').forEach(r=>{
+      r.onclick=()=>openInfo(r.dataset.fig, r.dataset.name, r.dataset.dose);
+    });
+    list.appendChild(card);
+  });
 }
 
 /* ============================== SESSION ENGINE ============================== */
@@ -792,6 +900,8 @@ $('#rPlus').onclick=()=>{ if(rounds<4){ rounds++; state.settings.rounds=rounds; 
 
 /* ============================== WIRING ============================== */
 $('#startBtn').onclick=startSession;
+$('#weekBtn').onclick=()=>{ renderWeek(); setView('week'); };
+$('#weekBack').onclick=()=>{ setView('home'); renderHome(); };
 $('#quitBtn').onclick=quit;
 $('#homeBtn').onclick=()=>{ setView('home'); renderHome(); };
 $('#muteBtn').onclick=()=>{ state.settings.sound=!state.settings.sound; if(state.settings.sound) unlockAudio(); $('#muteBtn').textContent=state.settings.sound?'🔊':'🔈'; saveState(); };
